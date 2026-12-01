@@ -44,6 +44,12 @@ Local sources use the current files in `<source>/<pattern>`; the version is
 only a recorded label, not a checkout. `IBEK_PATTERN_LIBRARIES` can configure
 additional named libraries; see {doc}`../reference/paths-and-environment`.
 
+An instance may vendor a pattern its image also provides. The instance's
+entity models then replace the image's of the same name, and
+`ibek runtime generate2` warns that the module is defined by both. To use the
+image's copy, remove the vendored files and the pattern's entry from
+`runtime-lock.yaml`.
+
 ## What gets vendored
 
 A pattern folder may carry an **`ibek.manifest.yaml`** declaring which of its

@@ -2,9 +2,11 @@
 Tests for the ibek runtime commands
 """
 
+from pathlib import Path
+
 from ibek.globals import GLOBALS
 from ibek.runtime_cmds.autosave import AutosaveGenerator, link_req_files
-from ibek.runtime_cmds.commands import place_runtime_files
+from ibek.runtime_cmds.commands import place_runtime_files, warn_shadowed_modules
 
 
 def test_place_runtime_files(tmp_epics_root):
@@ -35,3 +37,33 @@ def test_autosave_generator(samples, tmp_epics_root):
         str(autosave_gen.subst_entries[0].template_file)
         == "$(IOCSTATS)/db/iocAdminSoft.db"
     )
+
+
+def support_yaml(module: str) -> str:
+    return (
+        f"module: {module}\n"
+        "entity_models:\n"
+        "  - name: dev\n"
+        "    description: a test device\n"
+        "    parameters: {}\n"
+    )
+
+
+def test_warn_shadowed_modules(tmp_path: Path, capsys):
+    image = tmp_path / "ibek-defs" / "dev.ibek.support.yaml"
+    other = tmp_path / "ibek-defs" / "other.ibek.support.yaml"
+    instance = tmp_path / "config" / "dev.ibek.support.yaml"
+    for path, module in ((image, "dev"), (other, "other"), (instance, "dev")):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(support_yaml(module))
+    broken = tmp_path / "config" / "broken.ibek.support.yaml"
+    broken.write_text("module: [unclosed\n")
+
+    warn_shadowed_modules([image, other], [instance, broken])
+    err = capsys.readouterr().err
+    assert "module 'dev' is defined by both the image" in err
+    assert str(image) in err and str(instance) in err
+    assert "'other'" not in err
+
+    warn_shadowed_modules([other], [instance])
+    assert capsys.readouterr().err == ""
