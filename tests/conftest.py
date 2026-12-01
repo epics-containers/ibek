@@ -2,7 +2,7 @@ import os
 import shutil
 from pathlib import Path
 
-from pytest import fixture
+from pytest import MonkeyPatch, fixture
 from pytest_mock import MockerFixture
 from ruamel.yaml import YAML
 from typer.testing import CliRunner
@@ -60,7 +60,9 @@ def entity_factory():
 
 
 @fixture
-def tmp_epics_root(samples: Path, tmp_path: Path, mocker: MockerFixture):
+def tmp_epics_root(
+    samples: Path, tmp_path: Path, mocker: MockerFixture, monkeypatch: MonkeyPatch
+):
     # create an partially populated epics_root structure in a temporary folder
     epics = tmp_path / "epics"
     epics_source = samples / "epics"
@@ -81,6 +83,9 @@ def tmp_epics_root(samples: Path, tmp_path: Path, mocker: MockerFixture):
     (epics / "ioc").symlink_to(epics / "generic-source" / "ioc")
     Path.mkdir(epics / "ibek-defs", exist_ok=True)
     Path.mkdir(epics / "runtime", exist_ok=True)
+
+    # extract_assets moves the uv python folder: never the real one
+    monkeypatch.delenv("UV_PYTHON_INSTALL_DIR", raising=False)
 
     # patch the global EPICS_ROOT to point to this temporary folder
     mocker.patch.object(GLOBALS, "_EPICS_ROOT", epics)
