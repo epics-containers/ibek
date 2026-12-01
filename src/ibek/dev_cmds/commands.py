@@ -13,6 +13,7 @@ from .stamp import (
     compute,
     created_image_id_file,
     image_id_file,
+    is_pattern,
     load,
     source,
     stamp_file,
@@ -238,6 +239,12 @@ def _release(modules: list[str]) -> None:
     if bad:
         raise _fail(f"{', '.join(bad)}: not the name of a support module")
     try:
+        patterns = [name for name in modules if is_pattern(name)]
+        if patterns:
+            raise StampError(
+                f"{', '.join(patterns)}: a runtime pattern, never declared for "
+                "development: its link is the Dockerfile's"
+            )
         declared = clones.declared()
         for name in dict.fromkeys(modules):
             folder = support_folder(name) or GLOBALS.SUPPORT / name

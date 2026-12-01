@@ -2897,6 +2897,29 @@ def test_support_of_a_pattern_is_refused(patterned: Tree):
     assert "Ednt is not a support module that the Dockerfile clones" in output
 
 
+def test_release_of_a_pattern_is_refused(patterned: Tree):
+    """Its folder link is the Dockerfile's: it is left in place."""
+    link = patterned.epics / "support" / "Ednt"
+    output = patterned.dev("support", "--release", "Ednt", code=1)
+    assert "Ednt: a runtime pattern, never declared for development" in output
+    assert link.resolve() == patterned.module("Ednt")
+
+
+def test_compiled_module_that_becomes_a_pattern(tree: Tree):
+    """Its build stays in the container: the pattern role cannot link it."""
+    shutil.rmtree(tree.module("busy"))
+    write(
+        tree.source / "ibek-runtime-streamdevice" / "busy" / "busy.ibek.support.yaml",
+        "module: busy\n# a pattern\n",
+    )
+
+    output = tree.dev("status")
+    assert "busy: built in this container, now a runtime pattern" in output
+    assert "definitions changed" not in output and "matches" not in output
+    assert "busy: built in this container" in tree.dev("sync")
+    assert tree.ansible() == []
+
+
 def test_pattern_submodule_not_checked_out(patterned: Tree):
     shutil.rmtree(patterned.source / "ibek-runtime-streamdevice")
     (patterned.source / "ibek-runtime-streamdevice").mkdir()

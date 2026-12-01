@@ -210,7 +210,14 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
                     "and run `ibek dev sync --build`"
                 )
 
-        if pattern:
+        # a compiled build stays in the container, and blocks the pattern's link
+        compiled = pattern and was is not None and was.build is not None
+        if compiled:
+            drift.problems.append(
+                f"{name}: built in this container, now a runtime pattern: "
+                "recreate the container from an image built with it"
+            )
+        elif pattern:
             # a runtime pattern is never cloned or built: it is only linked
             pass
         elif module.build is None:
@@ -244,7 +251,7 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
             out_of_date(index, f"{name}: its Dockerfile line changed")
         # a Dockerfile line whose tags leave out runtime links no definitions
         linked = module.defs is not None and module.runs("runtime")
-        if was is not None and linked and was.defs != module.defs:
+        if was is not None and linked and not compiled and was.defs != module.defs:
             drift.defs.append(name)
         elif was is None and linked and pattern:
             # a pattern added to the Dockerfile: its links are all it needs
