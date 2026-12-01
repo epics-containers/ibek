@@ -67,6 +67,9 @@ def extract_assets(
                 GLOBALS.IOC_FOLDER
             ).parent,  # get contents of IOC folder and its source (parent)
             GLOBALS.EPICS_ROOT.parent / "venv",  # virtualenv is a peer to /epics
+            # the uv-managed interpreter the venv runs on
+            *([Path(d)] if (d := os.environ.get("UV_PYTHON_INSTALL_DIR")) else []),
+            GLOBALS.EPICS_ROOT / "versions.json",  # the image's module manifest
             GLOBALS.AUTOSAVE,
         ]
     else:
@@ -82,11 +85,16 @@ def extract_assets(
     else:
         runtime_files = []
 
+    # a symlinked folder in support (e.g. a runtime pattern linked into
+    # generic-source) dangles once the defaults move generic-source, so the
+    # module search below cannot find it: carry each one across as a link
+    support_links = [p for p in (source / "support").glob("*") if p.is_symlink()]
+
     # move the default assets and extras in their entirety
-    extra_files = default_assets + extras + runtime_files
+    extra_files = default_assets + extras + runtime_files + support_links
     for asset in extra_files:
         src = source / asset
-        if src.exists():
+        if src.is_symlink() or src.exists():
             dest_file = destination / asset.relative_to("/")
             if dry_run:
                 typer.echo(

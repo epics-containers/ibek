@@ -121,6 +121,11 @@ def extract_runtime_assets(
 
     This should be performed in a throw away container stage (runtime_prep)
     as it is destructive of the source folder, because it uses move for speed.
+
+    The default assets include the venv, the uv-managed interpreter in
+    UV_PYTHON_INSTALL_DIR and /epics/versions.json, so extras are only needed
+    for files outside that set. Symlinked folders in support (such as runtime
+    patterns linked from generic-source) are carried across as links.
     """
     extras = extras or []
     extract_assets(destination, source, extras, defaults, dry_run)

@@ -205,6 +205,12 @@ does not need a stamp.
 inside the development container; it is not a substitute for building an image.
 `ioc extract-runtime-assets` moves files out of its source tree for speed;
 run it only in the disposable packaging stage intended by the image build.
+Its default assets are `support/configure`, `pvi-defs`, `ibek-defs`,
+`autosave`, `versions.json`, the IOC folder and its source folder, the venv
+beside `/epics`, and the uv-managed interpreter in `UV_PYTHON_INSTALL_DIR`
+(when that is set). It then moves each module's `bin`, `lib` and `db` output
+folders, and carries every symlinked folder in `support`, such as a runtime
+pattern linked from `generic-source`, across as a link.
 
 ### Working on a support module
 
