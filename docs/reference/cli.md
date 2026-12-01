@@ -119,6 +119,19 @@ A symbolic link counts as its link text, not as what it points at.
 The stamp does not cover the files that `ibek pattern install` writes into the
 image: they are not compared, and `dev sync` leaves them as they are.
 
+A `RUN ansible.sh <name>` line whose name no `ibek-support*` folder has, and
+`ibek-runtime-streamdevice/<name>` does, is a runtime pattern, as the ansible
+`find` role decides. Nothing is cloned or built for a pattern, so it has only
+the definition hash, of the files the `pattern` role links one by one:
+`*.ibek.support.yaml`, `*.pvi.device.yaml`, `db/*.proto` and
+`db/*.protocol`. Its other files, such as templates and `*.req` files, are
+reached through the link `/epics/support/<name>` to the pattern folder, so a
+change to them needs nothing. A pattern is never out of date: a change to its
+linked files, or a pattern added to the Dockerfile, is a definition change
+that `dev sync` links, and patterns take no part in the order of the modules
+that `dev sync --build` rebuilds. `dev support` does not take a pattern: edit
+it in place in the `ibek-runtime-streamdevice` submodule.
+
 ```bash
 ibek dev status          # show the differences, change nothing
 ibek dev sync            # fix what needs no build, report the rest
@@ -127,7 +140,7 @@ ibek dev sync --build    # also rebuild what is out of date
 
 | Difference | `dev sync` | `dev sync --build` |
 | --- | --- | --- |
-| A module's definition files | Runs `ansible.sh <modules> --tags runtime`, removes dangling links from `/epics/ibek-defs`, `/epics/pvi-defs` and `/epics/autosave`, regenerates `/epics/ibek-defs/ioc.schema.json`. | The same. |
+| A module's definition files | Runs `ansible.sh <modules> --tags runtime`, removes dangling links from `/epics/ibek-defs`, `/epics/pvi-defs`, `/epics/autosave` and `/epics/support/configure/protocol`, regenerates `/epics/ibek-defs/ioc.schema.json`. | The same. |
 | A module's other files, the module list, `_ansible` | Reported. | Runs `ansible.sh <module>` for the first such module and each one after it in the Dockerfile, then `ansible.sh ioc`. |
 | `requirements.txt` | Reported. | Runs `uv pip install --upgrade -r requirements.txt`, regenerates the schema and stops: run it again for anything more. |
 | The base image | Reported: pull a newer developer image or rebuild it locally. | The same. |
