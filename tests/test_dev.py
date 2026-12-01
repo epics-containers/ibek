@@ -2868,6 +2868,23 @@ def test_pattern_added_to_the_dockerfile(tree: Tree):
     assert tree.calls == []
 
 
+def test_pattern_added_with_modules_moved(tree: Tree):
+    """Linking the pattern leaves the move of the compiled modules to a build."""
+    folder = tree.source / "ibek-runtime-streamdevice" / "Ednt"
+    write(folder / "Ednt.ibek.support.yaml", "module: Ednt\n")
+    dockerfile = tree.source / "Dockerfile"
+    asyn = "COPY ibek-support/asyn/ asyn\nRUN ansible.sh asyn\n"
+    busy = "COPY ibek-support/busy/ busy\nRUN ansible.sh busy\n"
+    text = dockerfile.read_text().replace(asyn, "")
+    dockerfile.write_text(text.replace(busy, PATTERN_LINES + busy + asyn))
+
+    tree.dev("sync")
+    assert tree.ansible() == [["Ednt", "--tags", "runtime"]]
+    stamp = load()
+    assert stamp is not None and stamp.names() == ["Ednt", "asyn", "busy", "motor"]
+    assert "the Dockerfile's module list changed" in tree.dev("status")
+
+
 def test_pattern_removed_from_the_dockerfile(patterned: Tree):
     """No rebuild of the modules around it: it is reported as installed."""
     dockerfile = patterned.source / "Dockerfile"

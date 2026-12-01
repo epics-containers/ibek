@@ -372,9 +372,14 @@ def fix_defs(stamp: Stamp, live: Stamp, drift: Drift) -> None:
         if stamp.module(name) is None and (now := live.module(name))
     }
     if added:
+        # after the module before it: the order of the others is a build's
         done = {m.name: m for m in stamp.modules} | added
-        order = dict.fromkeys([*live.names(), *stamp.names()])
-        stamp.modules = [done[n] for n in order if n in done]
+        order, lines = stamp.names(), live.names()
+        for i, name in enumerate(lines):
+            if name in added:
+                before = [n for n in lines[:i] if n in order]
+                order.insert(order.index(before[-1]) + 1 if before else 0, name)
+        stamp.modules = [done[n] for n in order]
     for was in stamp.modules:
         now = live.module(was.name)
         # a module whose folder has gone lost its links: make them when it is back
