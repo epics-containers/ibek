@@ -8,7 +8,6 @@ version. The complete command reference below is generated from the CLI.
 | Phase | Commands | Purpose |
 | --- | --- | --- |
 | Container build | `support generate-schema`, `support apt-install-runtime-packages` | Describe support YAML and install declared runtime Debian packages. |
-| Container build | `pattern install`, `pattern check --image` | Install runtime patterns beside the image's support modules, and verify them. |
 | Container build | `ioc generate-schema`, `ioc extract-runtime-assets` | Describe the image's available entities and package its runtime files. |
 | Container startup | `runtime generate2`, `runtime place-files`, `runtime generate-autosave`, `ioc do-wait` | Generate the instance, place its files, prepare autosave, and wait for hardware. |
 | Container build | `dev stamp` | Record the source tree the image is built from. |
@@ -116,8 +115,6 @@ as LF. They leave out file modes and a fixed list of names: `.git`,
 `.ansible`, `__pycache__`, `*.pyc`, `*build.log`, `*~`, `*.swp` and
 `.DS_Store`. Any other file in a hashed folder counts, tracked by git or not.
 A symbolic link counts as its link text, not as what it points at.
-The stamp does not cover the files that `ibek pattern install` writes into the
-image: they are not compared, and `dev sync` leaves them as they are.
 
 A `RUN ansible.sh <name>` line whose name no `ibek-support*` folder has, and
 `ibek-runtime-streamdevice/<name>` does, is a runtime pattern, as the ansible
