@@ -95,7 +95,27 @@ class Tree:
         os.utime(self.binary, (time.time(), time.time()))
 
     def module(self, name: str) -> Path:
-        return next(self.source.glob(f"ibek-support*/{name}"))
+        """A module's folder, or else the runtime pattern of that name."""
+        found = [*self.source.glob(f"ibek-support*/{name}")]
+        return (found or [self.source / "ibek-runtime-streamdevice" / name])[0]
+
+    def is_pattern(self, name: str) -> bool:
+        folder = self.module(name)
+        return folder.is_dir() and folder.parent.name == "ibek-runtime-streamdevice"
+
+    def link_pattern(self, name: str) -> None:
+        """Make the links that the ansible pattern role makes."""
+        folder = self.module(name)
+        links = [(self.epics / "support" / name, folder)]
+        for defs, pattern in LINKS[:2]:
+            links += [(self.epics / defs / f.name, f) for f in folder.glob(pattern)]
+        protocol = self.epics / "support" / "configure" / "protocol"
+        for pattern in ("*.proto", "*.protocol"):
+            links += [(protocol / f.name, f) for f in folder.glob(f"db/{pattern}")]
+        for link, target in links:
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.unlink(missing_ok=True)
+            link.symlink_to(target)
 
     def built(self, name: str) -> Path:
         """The folder a module is cloned to and built in."""
@@ -109,6 +129,11 @@ class Tree:
         args = tuple(rest)
         tags = args[args.index("--tags") + 1] if "--tags" in args else None
         folder = self.built(module)
+        if self.is_pattern(module):
+            # the pattern role: its tasks are tagged runtime, and it only links
+            assert tags in (None, "runtime")
+            self.link_pattern(module)
+            return
         install = (
             self.module(module) / f"{module}.install.yml" if module != "ioc" else None
         )
@@ -130,6 +155,9 @@ class Tree:
         elif tags == "runtime":
             # the runtime tasks: link the definition files of each module
             for name in module.split(","):
+                if self.is_pattern(name):
+                    self.link_pattern(name)
+                    continue
                 for target in self.module(name).iterdir():
                     for defs, pattern in LINKS:
                         link = self.epics / defs / target.name
@@ -515,7 +543,8 @@ def test_dockerfile_module_with_no_ibek_support_folder(tree: Tree):
         assert len(lines) == 2
         assert lines[1].strip() == (
             f"ghost: the Dockerfile builds it, but {tree.source} does not have "
-            "one ibek-support*/ghost folder"
+            "one ibek-support*/ghost folder, or an ibek-runtime-streamdevice/ghost "
+            "pattern"
         )
     assert tree.calls == []
 
@@ -525,7 +554,7 @@ def test_built_module_whose_ibek_support_folder_has_gone(tree: Tree):
     shutil.rmtree(tree.module("busy"))
     line = (
         f"busy: the Dockerfile builds it, but {tree.source} does not have "
-        "one ibek-support*/busy folder"
+        "one ibek-support*/busy folder, or an ibek-runtime-streamdevice/busy pattern"
     )
 
     assert "rebuilds" not in tree.dev("status")
@@ -2733,3 +2762,146 @@ def test_a_visible_file_that_the_build_replaces_stays_in_sight(work: Work):
     assert "?? notes.txt" in git(clone, "status", "--porcelain")
     exclude = (clone / ".git" / "info" / "exclude").read_text()
     assert "/src/new.c" not in exclude and "/notes.txt" not in exclude
+
+
+PATTERN_LINES = """\
+WORKDIR ${SOURCE_FOLDER}/ibek-runtime-streamdevice
+COPY ibek-runtime-streamdevice/Ednt Ednt
+RUN ansible.sh Ednt
+"""
+
+
+@pytest.fixture
+def patterned(tree: Tree) -> Tree:
+    """The tree with a runtime pattern among its modules, linked and stamped."""
+    folder = tree.source / "ibek-runtime-streamdevice" / "Ednt"
+    write(folder / "Ednt.ibek.support.yaml", "module: Ednt\n")
+    write(folder / "Ednt.pvi.device.yaml", "label: Ednt\n")
+    write(folder / "README.md", "a pattern\n")
+    write(folder / "db" / "Ednt.template", "record(ai, $(P))\n")
+    write(folder / "db" / "Ednt_settings.req", "$(P)\n")
+    write(folder / "db" / "ednt.proto", "get { in; }\n")
+    dockerfile = tree.source / "Dockerfile"
+    dockerfile.write_text(
+        dockerfile.read_text().replace(
+            "COPY ibek-support/busy/", PATTERN_LINES + "COPY ibek-support/busy/"
+        )
+    )
+    tree.link_pattern("Ednt")
+    tree.dev("stamp")
+    return tree
+
+
+def test_pattern_matches_when_unchanged(patterned: Tree):
+    """A pattern is linked, never built: no problem, nothing to do."""
+    stamp = load()
+    assert stamp is not None and stamp.names() == ["asyn", "Ednt", "busy", "motor"]
+    ednt = stamp.module("Ednt")
+    assert ednt is not None and ednt.defs and ednt.build is None
+    assert ednt.source is None
+
+    for args in (["status"], ["sync"], ["sync", "--build"]):
+        assert "matches" in patterned.dev(*args)
+    assert patterned.calls == []
+
+
+def test_pattern_files_reached_through_its_folder_link(patterned: Tree):
+    """Templates, req files and docs need no link of their own: no drift."""
+    folder = patterned.module("Ednt")
+    write(folder / "db" / "Ednt.template", "record(ao, $(P))\n")
+    write(folder / "db" / "Ednt2.template", "record(bo, $(P))\n")
+    write(folder / "db" / "Ednt2_settings.req", "$(P)2\n")
+    write(folder / "README.md", "edited\n")
+
+    assert "matches" in patterned.dev("status")
+
+
+def test_pattern_new_files_are_linked_by_sync(patterned: Tree):
+    folder = patterned.module("Ednt")
+    write(folder / "db" / "ednt2.protocol", "set { out; }\n")
+    write(folder / "Ednt.ibek.support.yaml", "module: Ednt\n# more\n")
+    write(patterned.module("asyn") / "asyn.ibek.support.yaml", "module: asyn\n#\n")
+
+    output = patterned.dev("status")
+    assert "definitions changed: asyn, Ednt" in output
+    assert "out of date" not in output and patterned.calls == []
+
+    assert "matches" in patterned.dev("sync")
+    assert patterned.ansible() == [["asyn,Ednt", "--tags", "runtime"]]
+    link = patterned.epics / "support" / "configure" / "protocol" / "ednt2.protocol"
+    assert link.resolve() == folder / "db" / "ednt2.protocol"
+
+
+def test_pattern_protocol_removed(patterned: Tree):
+    """The link to a protocol file that has gone is removed."""
+    (patterned.module("Ednt") / "db" / "ednt.proto").unlink()
+    link = patterned.epics / "support" / "configure" / "protocol" / "ednt.proto"
+
+    output = patterned.dev("status")
+    assert "definitions changed: Ednt; 1 dangling definition links" in output
+    assert "matches" in patterned.dev("sync")
+    assert not link.is_symlink()
+
+
+def test_pattern_added_to_the_dockerfile(tree: Tree):
+    """It is linked by sync, and the modules before it are not rebuilt."""
+    folder = tree.source / "ibek-runtime-streamdevice" / "Ednt"
+    write(folder / "Ednt.ibek.support.yaml", "module: Ednt\n")
+    write(folder / "db" / "ednt.proto", "get { in; }\n")
+    dockerfile = tree.source / "Dockerfile"
+    dockerfile.write_text(
+        dockerfile.read_text().replace(
+            "COPY ibek-support/busy/", PATTERN_LINES + "COPY ibek-support/busy/"
+        )
+    )
+
+    output = tree.dev("status")
+    assert "definitions changed: Ednt" in output and "out of date" not in output
+
+    assert "matches" in tree.dev("sync")
+    assert tree.ansible() == [["Ednt", "--tags", "runtime"]]
+    assert (tree.epics / "support" / "Ednt").resolve() == folder
+    stamp = load()
+    assert stamp is not None and stamp.names() == ["asyn", "Ednt", "busy", "motor"]
+    tree.calls.clear()
+    assert "matches" in tree.dev("sync", "--build")
+    assert tree.calls == []
+
+
+def test_pattern_removed_from_the_dockerfile(patterned: Tree):
+    """No rebuild of the modules around it: it is reported as installed."""
+    dockerfile = patterned.source / "Dockerfile"
+    dockerfile.write_text(dockerfile.read_text().replace("RUN ansible.sh Ednt\n", ""))
+
+    output = patterned.dev("status")
+    assert "out of date" not in output and "rebuilds" not in output
+    assert "Ednt: not in the Dockerfile, and installed until" in output
+    assert patterned.calls == []
+
+
+def test_module_of_the_same_name_wins_over_a_pattern(patterned: Tree):
+    """As in the ansible find role: an ibek-support* folder comes first."""
+    write(
+        patterned.module("busy").parent.parent
+        / "ibek-runtime-streamdevice"
+        / "busy"
+        / "busy.ibek.support.yaml"
+    )
+    busy = compute().module("busy")
+    assert busy is not None and busy.build is not None
+    assert "matches" in patterned.dev("status")
+
+
+def test_support_of_a_pattern_is_refused(patterned: Tree):
+    output = patterned.dev("support", "Ednt", code=1)
+    assert "Ednt is not a support module that the Dockerfile clones" in output
+
+
+def test_pattern_submodule_not_checked_out(patterned: Tree):
+    shutil.rmtree(patterned.source / "ibek-runtime-streamdevice")
+    (patterned.source / "ibek-runtime-streamdevice").mkdir()
+
+    line = patterned.dev("status").splitlines()[-1]
+    assert line.startswith(
+        f"ibek dev: {patterned.source / 'ibek-runtime-streamdevice'} is not"
+    )

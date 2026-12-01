@@ -22,6 +22,7 @@ from .stamp import (
     StampError,
     ansible_folder,
     ioc_sources,
+    is_pattern,
     module_folder,
     source,
     support_folder,
@@ -97,7 +98,13 @@ class Drift:
 
 
 def dangling() -> list[Path]:
-    folders = (GLOBALS.IBEK_DEFS, GLOBALS.PVI_DEFS, GLOBALS.AUTOSAVE)
+    # runtime patterns link their protocol files, compiled modules copy them
+    folders = (
+        GLOBALS.IBEK_DEFS,
+        GLOBALS.PVI_DEFS,
+        GLOBALS.AUTOSAVE,
+        GLOBALS.SUPPORT_PROTOCOL,
+    )
     return [
         link
         for folder in folders
@@ -152,6 +159,7 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
     for index, module in enumerate(live.modules):
         name, was = module.name, stamp.module(module.name)
         folder, clone = support_folder(name), declared.get(name)
+        pattern = is_pattern(name)
         release = f"`ibek dev support --release {name}`"
         gone = False
         unusable = ""
@@ -202,10 +210,14 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
                     "and run `ibek dev sync --build`"
                 )
 
-        if module.build is None:
+        if pattern:
+            # a runtime pattern is never cloned or built: it is only linked
+            pass
+        elif module.build is None:
             drift.problems.append(
                 f"{name}: the Dockerfile builds it, but {source()} does not "
-                f"have one ibek-support*/{name} folder"
+                f"have one ibek-support*/{name} folder, or an "
+                f"ibek-runtime-streamdevice/{name} pattern"
             )
         elif name in drift.unlinked:
             out_of_date(
@@ -234,6 +246,9 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
         linked = module.defs is not None and module.runs("runtime")
         if was is not None and linked and was.defs != module.defs:
             drift.defs.append(name)
+        elif was is None and linked and pattern:
+            # a pattern added to the Dockerfile: its links are all it needs
+            drift.defs.append(name)
 
         # Clone again only when install.yml, or the -v of the Dockerfile line,
         # asks for a source other than the one in the module folder. With no
@@ -251,10 +266,11 @@ def compare(stamp: Stamp, live: Stamp) -> Drift:
                 drift.force[name] = folder
 
     # A module added, moved or removed: rebuild from where the lists part. A
-    # module with no ibek-support folder cannot be built, so it is not counted.
+    # module with no ibek-support folder cannot be built, and a runtime pattern
+    # is not built, so neither is counted.
     missing = [module.name for module in live.modules if module.build is None]
     present = [name for name in names if name not in missing]
-    had = [name for name in built if name not in missing]
+    had = [m.name for m in stamp.modules if m.name not in missing and m.build]
     parts = next(
         (names.index(n) for i, n in enumerate(present) if had[i : i + 1] != [n]),
         first,
@@ -342,6 +358,16 @@ def fix_defs(stamp: Stamp, live: Stamp, drift: Drift) -> None:
     if links:
         print(f"ibek dev: removed {len(links)} dangling definition links", flush=True)
     schema()
+    # a pattern added to the Dockerfile is now linked: on record, in order
+    added = {
+        name: now
+        for name in drift.defs
+        if stamp.module(name) is None and (now := live.module(name))
+    }
+    if added:
+        done = {m.name: m for m in stamp.modules} | added
+        order = dict.fromkeys([*live.names(), *stamp.names()])
+        stamp.modules = [done[n] for n in order if n in done]
     for was in stamp.modules:
         now = live.module(was.name)
         # a module whose folder has gone lost its links: make them when it is back

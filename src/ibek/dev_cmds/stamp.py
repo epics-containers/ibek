@@ -30,6 +30,18 @@ SCHEMA = 1
 # the files of an ibek-support module folder that are linked into the
 # definition folders: these make up its defs hash, all its others the build hash
 DEFS = ("*.ibek.support.yaml", "*.pvi.device.yaml", "*.req")
+# the folder of runtime StreamDevice patterns: the ansible find role looks for
+# a module there when no ibek-support* folder has it
+PATTERNS = "ibek-runtime-streamdevice"
+# the files of a pattern that the ansible pattern role links one by one: these
+# make up its defs hash. Nothing is built from a pattern, and its other files
+# are reached through the link to the whole folder.
+PATTERN_DEFS = (
+    "*.ibek.support.yaml",
+    "*.pvi.device.yaml",
+    "db/*.proto",
+    "db/*.protocol",
+)
 # names that tools leave behind and git does not track: in no hash. Any other
 # file in a hashed folder counts.
 JUNK = (
@@ -212,9 +224,22 @@ def _hash_text(text: str) -> str:
 
 
 def module_folder(name: str) -> Path | None:
-    """The one ibek-support*/<name> folder, as the ansible find role picks it."""
+    """
+    A module's folder, as the ansible find role picks it: the one
+    ibek-support*/<name> folder, or with none, the pattern folder
+    ibek-runtime-streamdevice/<name>.
+    """
     found = list(source().glob(f"ibek-support*/{name}"))
+    pattern = source() / PATTERNS / name
+    if not found and pattern.is_dir():
+        return pattern
     return found[0] if len(found) == 1 else None
+
+
+def is_pattern(name: str) -> bool:
+    """Whether the module is a runtime pattern: linked, never cloned or built."""
+    folder = module_folder(name)
+    return folder is not None and folder.parent.name == PATTERNS
 
 
 def _install(name: str) -> dict | None:
@@ -302,6 +327,17 @@ def _module(name: str, options: list[str], args: list[str]) -> Module:
         return "/" not in path and any(fnmatch.fnmatchcase(path, p) for p in DEFS)
 
     files = list(_files(folder))
+    if is_pattern(name):
+
+        def is_link(path: str) -> bool:
+            return any(
+                path.count("/") == p.count("/") and fnmatch.fnmatchcase(path, p)
+                for p in PATTERN_DEFS
+            )
+
+        # no build or source hash: there is nothing to clone or build
+        defs = _hash(f for f in files if is_link(f[0]))
+        return Module(name, defs=defs, options=options, args=args)
     return Module(
         name,
         defs=_hash(f for f in files if is_def(f[0])),
@@ -339,7 +375,7 @@ def compute() -> Stamp:
     dockerfile = _read(source() / "Dockerfile").splitlines()
     requirements = _read(source() / "requirements.txt")
     # a submodule that is not checked out is an empty folder
-    support = sorted(source().glob("ibek-support*"))
+    support = sorted([*source().glob("ibek-support*"), source() / PATTERNS])
     empty = [f for f in support if f.is_dir() and not any(f.iterdir())]
     if empty or not ansible_folder().is_dir():
         raise StampError(
