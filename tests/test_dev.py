@@ -702,10 +702,9 @@ def test_dangling_links_alone(tree: Tree):
 
 
 def test_sync_leaves_regular_files_in_the_definition_folders(tree: Tree):
-    """Files that `ibek pattern install` writes there are not links: kept."""
+    """Regular files in the definition folders are not links: kept."""
     files = {
         tree.epics / "ibek-defs" / "lakeshore.ibek.support.yaml": "module: lake\n",
-        tree.epics / "ibek-defs" / "runtime-patterns.lock.yaml": "version: 1\n",
         tree.epics / "pvi-defs" / "lakeshore.pvi.device.yaml": "label: lake\n",
         tree.epics / "autosave" / "lakeshore_settings.req": "$(P)lake\n",
     }

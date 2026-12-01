@@ -139,20 +139,6 @@ def clone_library(uri: str, version: str | None, dest: Path) -> Path:
     return clone_dir
 
 
-def library_commit(clone_dir: Path) -> str:
-    """The commit a library clone made by :func:`clone_library` is at."""
-    result = subprocess.run(
-        ["git", "-C", str(clone_dir), "rev-parse", "HEAD"],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        raise PatternError(
-            f"cannot read the commit of {clone_dir}: {result.stderr.strip()}"
-        )
-    return result.stdout.strip()
-
-
 def cloned_pattern(clone_dir: Path, name: str, uri: str, version: str | None) -> Path:
     """Return the ``name`` pattern folder of a library clone, or raise."""
     pattern_dir = clone_dir / name

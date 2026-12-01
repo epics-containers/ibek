@@ -54,17 +54,8 @@ line, and ``ibek dev sync --build`` prints it again as its last line when it
 has built or upgraded anything. With either file missing, empty or unreadable
 nothing is said, and no exit code changes.
 
-``ibek pattern install library:pattern@version ...`` installs runtime patterns
-into a generic IOC image at build time, beside its compiled support modules:
-support YAML to ``/epics/ibek-defs``, PVI device YAML to ``/epics/pvi-defs``,
-protocols to ``/epics/support/configure/protocol``, and templates, databases
-and req files to ``/epics/support/<library>/db``. Every destination is planned
-first, and a run that would collide with the image or with itself writes
-nothing. Installed patterns are recorded, with each file's SHA-256 and the
-library commit, in ``/epics/ibek-defs/runtime-patterns.lock.yaml``, which
-``ibek pattern check --image`` verifies. ``ibek runtime generate2`` warns when
-an instance's ``config/`` defines a module the image also defines.
-See `#395 <https://github.com/epics-containers/ibek/issues/395>`_.
+``ibek runtime generate2`` warns when an instance's ``config/`` defines a
+module the image also defines.
 
 ``ibek pattern schema`` finds the base schema of an image published on GitLab.
 For an image on a GitLab host listed in ``IBEK_GITLAB_HOSTS`` (``host[:port]``
@@ -152,6 +143,17 @@ The ``pvi`` dependency floor is now ``0.14.2b1``. Each field of a generated
 QSRV (pvxs) applies by default, so pvxs no longer logs "Group ...PVI defines
 no +trigger mappings" for every PVI group at IOC start. The ``*.pvi.template``
 test goldens under ``tests/samples/outputs`` were regenerated to match.
+
+Removed
+~~~~~~~
+
+``ibek pattern install``, ``ibek pattern check --image`` and the image lock
+``/epics/ibek-defs/runtime-patterns.lock.yaml``. A generic IOC image takes its
+runtime patterns from an ``ibek-runtime-streamdevice`` git submodule, with
+``COPY ibek-runtime-streamdevice/<pattern> <pattern>`` and
+``RUN ansible.sh <pattern>`` in its Dockerfile, using the ``pattern`` role of
+``ibek-support/_ansible``. See
+`#409 <https://github.com/epics-containers/ibek/issues/409>`_.
 
 Fixed
 ~~~~~

@@ -79,3 +79,16 @@ outright, with a generic message naming a standalone conversion script
 (`scripts/convert-runtime-lock.py`) rather than an explanation tied to this
 particular change: see the
 {ref}`vendoring how-to <unrecognised-locks>`.
+
+## Amendment (ibek#409)
+
+This decision covers IOC instances. A generic IOC image that carries runtime
+patterns for all its instances takes them from an `ibek-runtime-streamdevice`
+git submodule of the generic IOC repository: its Dockerfile copies each
+pattern folder in and runs `ansible.sh <pattern>`, whose `pattern` role links
+the pattern's files to where the image expects them. The submodule commit
+records which patterns the image holds, as the `ibek-support` submodules do
+for compiled modules, and the image tag answers what the image runs. No image
+lock or separate integrity check is involved, and a pattern can be edited in
+place in a generic IOC's devcontainer. Per-instance vendoring with
+`ibek pattern add` is unchanged.
