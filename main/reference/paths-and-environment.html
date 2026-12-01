@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Paths and environment &#8212; ibek 4.12.3.dev7+gddc6d7418 documentation</title>
+    <title>Paths and environment &#8212; ibek 4.13.1.dev3+gf658b453c documentation</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=5c3f8a91"></script>
+    <script src="../_static/documentation_options.js?v=a7dac1fb"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -513,31 +513,28 @@ path settings; this variable does not rewrite them.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/ibek-defs</span></code></p></td>
 <td><p>Installed support YAML definitions.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/ibek-defs/runtime-patterns.lock.yaml</span></code></p></td>
-<td><p>The runtime patterns <code class="docutils literal notranslate"><span class="pre">pattern</span> <span class="pre">install</span></code> installed in the image, with file hashes.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/pvi-defs</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/pvi-defs</span></code></p></td>
 <td><p>Installed PVI device YAML.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/support/configure/protocol</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/support/configure/protocol</span></code></p></td>
 <td><p>The image’s StreamDevice protocols, copied to <code class="docutils literal notranslate"><span class="pre">/epics/runtime/protocol</span></code> by the start script.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/ioc/config</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/ioc/config</span></code></p></td>
 <td><p>Instance inputs; also searched for PVI and autosave overrides.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime</span></code></p></td>
 <td><p>Generated <code class="docutils literal notranslate"><span class="pre">st.cmd</span></code>, <code class="docutils literal notranslate"><span class="pre">ioc.subst</span></code>, PVI templates, and wait list.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime/protocol</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime/protocol</span></code></p></td>
 <td><p>Instance StreamDevice protocols copied by <code class="docutils literal notranslate"><span class="pre">runtime</span> <span class="pre">place-files</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime/db</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/runtime/db</span></code></p></td>
 <td><p>Instance database templates copied by <code class="docutils literal notranslate"><span class="pre">runtime</span> <span class="pre">place-files</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/opi</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/opi</span></code></p></td>
 <td><p>Generated PVI operator screens and index.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/autosave</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">/epics/autosave</span></code></p></td>
 <td><p>Autosave request-file links.</p></td>
 </tr>
 </tbody>

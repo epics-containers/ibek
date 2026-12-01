@@ -4,8 +4,10 @@ Run `ibek pattern` in an IOC instance repository, usually outside the IOC
 container. It copies support YAML and runtime files from a pattern library
 into an instance's `config/`, recording the source, version, and file hashes in
 `runtime-lock.yaml`. This adds configuration and templates to an existing
-image; it does not install compiled drivers. To build patterns into a generic
-IOC image for all its instances, see {doc}`install-runtime-patterns`.
+image; it does not install compiled drivers. A generic IOC image that carries
+patterns for all its instances takes them from an `ibek-runtime-streamdevice`
+git submodule instead, with a `RUN ansible.sh <pattern>` line per pattern in
+its Dockerfile; see `ibek dev stamp` in {doc}`../reference/cli`.
 
 For why it works this way, see
 [ADR 0003](../explanations/decisions/0003-vendored-pattern-tag-is-authority.md),
@@ -41,6 +43,12 @@ ibek pattern add lakeshore340@work services/my-ioc --source /workspaces/my-patte
 Local sources use the current files in `<source>/<pattern>`; the version is
 only a recorded label, not a checkout. `IBEK_PATTERN_LIBRARIES` can configure
 additional named libraries; see {doc}`../reference/paths-and-environment`.
+
+An instance may vendor a pattern its image also provides. The instance's
+entity models then replace the image's of the same name, and
+`ibek runtime generate2` warns that the module is defined by both. To use the
+image's copy, remove the vendored files and the pattern's entry from
+`runtime-lock.yaml`.
 
 ## What gets vendored
 

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; ibek 4.12.3.dev7+gddc6d7418 documentation</title>
+    <title>Changelog &#8212; ibek 4.13.1.dev3+gf658b453c documentation</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=5c3f8a91"></script>
+    <script src="_static/documentation_options.js?v=a7dac1fb"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -542,17 +542,8 @@ devcontainer starts. <code class="docutils literal notranslate"><span class="pre
 line, and <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">dev</span> <span class="pre">sync</span> <span class="pre">--build</span></code> prints it again as its last line when it
 has built or upgraded anything. With either file missing, empty or unreadable
 nothing is said, and no exit code changes.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">install</span> <span class="pre">library:pattern&#64;version</span> <span class="pre">...</span></code> installs runtime patterns
-into a generic IOC image at build time, beside its compiled support modules:
-support YAML to <code class="docutils literal notranslate"><span class="pre">/epics/ibek-defs</span></code>, PVI device YAML to <code class="docutils literal notranslate"><span class="pre">/epics/pvi-defs</span></code>,
-protocols to <code class="docutils literal notranslate"><span class="pre">/epics/support/configure/protocol</span></code>, and templates, databases
-and req files to <code class="docutils literal notranslate"><span class="pre">/epics/support/&lt;library&gt;/db</span></code>. Every destination is planned
-first, and a run that would collide with the image or with itself writes
-nothing. Installed patterns are recorded, with each file’s SHA-256 and the
-library commit, in <code class="docutils literal notranslate"><span class="pre">/epics/ibek-defs/runtime-patterns.lock.yaml</span></code>, which
-<code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">check</span> <span class="pre">--image</span></code> verifies. <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">runtime</span> <span class="pre">generate2</span></code> warns when
-an instance’s <code class="docutils literal notranslate"><span class="pre">config/</span></code> defines a module the image also defines.
-See <a class="reference external" href="https://github.com/epics-containers/ibek/issues/395">#395</a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">runtime</span> <span class="pre">generate2</span></code> warns when an instance’s <code class="docutils literal notranslate"><span class="pre">config/</span></code> defines a
+module the image also defines.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">schema</span></code> finds the base schema of an image published on GitLab.
 For an image on a GitLab host listed in <code class="docutils literal notranslate"><span class="pre">IBEK_GITLAB_HOSTS</span></code> (<code class="docutils literal notranslate"><span class="pre">host[:port]</span></code>
 entries) or the CI job’s server, ibek reads the <code class="docutils literal notranslate"><span class="pre">ibek.ioc.schema.json</span></code> link
@@ -629,6 +620,16 @@ test goldens under <code class="docutils literal notranslate"><span class="pre">
 QSRV (pvxs) applies by default, so pvxs no longer logs “Group …PVI defines
 no +trigger mappings” for every PVI group at IOC start. The <code class="docutils literal notranslate"><span class="pre">*.pvi.template</span></code>
 test goldens under <code class="docutils literal notranslate"><span class="pre">tests/samples/outputs</span></code> were regenerated to match.</p>
+</section>
+<section id="removed">
+<h3>Removed<a class="headerlink" href="#removed" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">install</span></code>, <code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">check</span> <span class="pre">--image</span></code> and the image lock
+<code class="docutils literal notranslate"><span class="pre">/epics/ibek-defs/runtime-patterns.lock.yaml</span></code>. A generic IOC image takes its
+runtime patterns from an <code class="docutils literal notranslate"><span class="pre">ibek-runtime-streamdevice</span></code> git submodule, with
+<code class="docutils literal notranslate"><span class="pre">COPY</span> <span class="pre">ibek-runtime-streamdevice/&lt;pattern&gt;</span> <span class="pre">&lt;pattern&gt;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">RUN</span> <span class="pre">ansible.sh</span> <span class="pre">&lt;pattern&gt;</span></code> in its Dockerfile, using the <code class="docutils literal notranslate"><span class="pre">pattern</span></code> role of
+<code class="docutils literal notranslate"><span class="pre">ibek-support/_ansible</span></code>. See
+<a class="reference external" href="https://github.com/epics-containers/ibek/issues/409">#409</a>.</p>
 </section>
 <section id="fixed">
 <h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
@@ -744,6 +745,7 @@ documented the persistent schema cache used by <code class="docutils literal not
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">Unreleased</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#removed">Removed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed">Fixed</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#documentation">Documentation</a></li>
 </ul>

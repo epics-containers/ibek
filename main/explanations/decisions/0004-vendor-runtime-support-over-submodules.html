@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>4. Vendor runtime support over submodule + symlink &#8212; ibek 4.12.3.dev7+gddc6d7418 documentation</title>
+    <title>4. Vendor runtime support over submodule + symlink &#8212; ibek 4.13.1.dev3+gf658b453c documentation</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=5c3f8a91"></script>
+    <script src="../../_static/documentation_options.js?v=a7dac1fb"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -578,6 +578,19 @@ outright, with a generic message naming a standalone conversion script
 particular change: see the
 <a class="reference internal" href="../../how-to/vendor-runtime-patterns.html#unrecognised-locks"><span class="std std-ref">vendoring how-to</span></a>.</p>
 </section>
+<section id="amendment-ibek-409">
+<h2>Amendment (ibek#409)<a class="headerlink" href="#amendment-ibek-409" title="Link to this heading">#</a></h2>
+<p>This decision covers IOC instances. A generic IOC image that carries runtime
+patterns for all its instances takes them from an <code class="docutils literal notranslate"><span class="pre">ibek-runtime-streamdevice</span></code>
+git submodule of the generic IOC repository: its Dockerfile copies each
+pattern folder in and runs <code class="docutils literal notranslate"><span class="pre">ansible.sh</span> <span class="pre">&lt;pattern&gt;</span></code>, whose <code class="docutils literal notranslate"><span class="pre">pattern</span></code> role links
+the pattern’s files to where the image expects them. The submodule commit
+records which patterns the image holds, as the <code class="docutils literal notranslate"><span class="pre">ibek-support</span></code> submodules do
+for compiled modules, and the image tag answers what the image runs. No image
+lock or separate integrity check is involved, and a pattern can be edited in
+place in a generic IOC’s devcontainer. Per-instance vendoring with
+<code class="docutils literal notranslate"><span class="pre">ibek</span> <span class="pre">pattern</span> <span class="pre">add</span></code> is unchanged.</p>
+</section>
 </section>
 
 
@@ -632,6 +645,7 @@ particular change: see the
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decision">Decision</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#consequences">Consequences</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#amendment-ibek-361">Amendment (ibek#361)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#amendment-ibek-409">Amendment (ibek#409)</a></li>
 </ul>
   </nav></div>
 
