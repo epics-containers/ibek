@@ -154,14 +154,19 @@ Group commands that must run once into one snippet: separate `first` text
 snippets for the same model suppress one another.
 
 `env_vars` entries require `name` and `value`; both accept Jinja. They generate
-`epicsEnvSet` commands before the pre-init snippets. Include IOC-shell quoting
-in the values when needed:
+`epicsEnvSet` commands before the pre-init snippets. ibek writes each value as
+one double-quoted IOC-shell argument, so spaces, commas and double quotes in it
+are kept:
 
 ```yaml
 env_vars:
-  - name: DEVICE_PREFIX
-    value: '"{{ P }}"'
+  - name: LOCATION
+    value: "{{ location }}"
 ```
+
+renders `epicsEnvSet LOCATION "BL05I-NT-RACK-02, I05 CIA2"`. A value already
+wrapped in matching double or single quotes, with no such quote inside, is
+written unchanged.
 
 These commands set the **IOC's** environment when its startup script runs.
 To read the environment of the **ibek process while generating files**, use

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Support YAML &#8212; ibek 4.13.1.dev3+gf658b453c documentation</title>
+    <title>Support YAML &#8212; ibek 4.14.1.dev4+g784082909 documentation</title>
   
   
   
@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=a7dac1fb"></script>
+    <script src="../_static/documentation_options.js?v=cdcdb172"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -680,13 +680,17 @@ and snippet kind (<code class="docutils literal notranslate"><span class="pre">t
 Group commands that must run once into one snippet: separate <code class="docutils literal notranslate"><span class="pre">first</span></code> text
 snippets for the same model suppress one another.</p>
 <p><code class="docutils literal notranslate"><span class="pre">env_vars</span></code> entries require <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">value</span></code>; both accept Jinja. They generate
-<code class="docutils literal notranslate"><span class="pre">epicsEnvSet</span></code> commands before the pre-init snippets. Include IOC-shell quoting
-in the values when needed:</p>
+<code class="docutils literal notranslate"><span class="pre">epicsEnvSet</span></code> commands before the pre-init snippets. ibek writes each value as
+one double-quoted IOC-shell argument, so spaces, commas and double quotes in it
+are kept:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">env_vars</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DEVICE_PREFIX</span>
-<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">'"{{</span><span class="nv"> </span><span class="s">P</span><span class="nv"> </span><span class="s">}}"'</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LOCATION</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">location</span><span class="nv"> </span><span class="s">}}"</span>
 </pre></div>
 </div>
+<p>renders <code class="docutils literal notranslate"><span class="pre">epicsEnvSet</span> <span class="pre">LOCATION</span> <span class="pre">&quot;BL05I-NT-RACK-02,</span> <span class="pre">I05</span> <span class="pre">CIA2&quot;</span></code>. A value already
+wrapped in matching double or single quotes, with no such quote inside, is
+written unchanged.</p>
 <p>These commands set the <strong>IOC’s</strong> environment when its startup script runs.
 To read the environment of the <strong>ibek process while generating files</strong>, use
 <a class="reference internal" href="jinja-context.html#environment-variables"><span class="std std-ref">env</span></a>.</p>
