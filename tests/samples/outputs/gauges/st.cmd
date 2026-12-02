@@ -2,8 +2,8 @@
 
 cd "/epics/ioc"
 
-epicsEnvSet NAME_AS_ENV_VAR my name is controllerOnePort
-epicsEnvSet NAME_AS_ENV_VAR my name is controllerTwoPort
+epicsEnvSet NAME_AS_ENV_VAR "my name is controllerOnePort"
+epicsEnvSet NAME_AS_ENV_VAR "my name is controllerTwoPort"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase

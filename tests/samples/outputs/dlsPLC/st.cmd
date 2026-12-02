@@ -2,7 +2,7 @@
 
 cd "/epics/ioc"
 
-epicsEnvSet NAME_AS_ENV_VAR my name is VLVCC_01_EIP
+epicsEnvSet NAME_AS_ENV_VAR "my name is VLVCC_01_EIP"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase
