@@ -153,6 +153,11 @@ def test_environment_variables(motor_classes):
         # already quoted is left alone
         ('""', '""'),
         ('"a, b"', '"a, b"'),
+        ("'/tmp/my data'", "'/tmp/my data'"),
+        ("''", "''"),
+        # not one single-quoted argument: double-quoted as a whole
+        ("'a' 'b'", "\"'a' 'b'\""),
+        ("'a", '"\'a"'),
     ],
 )
 def test_iocsh_quote(value, quoted):

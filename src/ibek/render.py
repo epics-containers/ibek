@@ -17,10 +17,12 @@ def iocsh_quote(value: str) -> str:
     iocsh splits unquoted arguments at spaces, tabs, commas and parentheses,
     and a backslash does not escape inside double quotes, so a double quote in
     the value is closed, written in single quotes and reopened. A value already
-    wrapped in double quotes with none inside is passed through unchanged.
+    wrapped in matching double or single quotes, with no such quote inside, is
+    passed through unchanged, as iocsh treats both as quoting.
     """
-    if len(value) >= 2 and value[0] == value[-1] == '"' and '"' not in value[1:-1]:
-        return value
+    for q in "\"'":
+        if len(value) >= 2 and value[0] == value[-1] == q and q not in value[1:-1]:
+            return value
     return '"' + value.replace('"', '"\'"\'"') + '"'
 
 
