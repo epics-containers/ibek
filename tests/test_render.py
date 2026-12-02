@@ -5,8 +5,10 @@ Entity classes
 
 from typing import Literal
 
+import pytest
+
 from ibek.ioc import Entity
-from ibek.render import Render
+from ibek.render import Render, iocsh_quote
 from ibek.render_db import RenderDb
 
 
@@ -136,7 +138,30 @@ def test_environment_variables(motor_classes):
     render = Render()
     env_text = render.render_environment_variables(asyn_obj)
 
-    assert env_text == "epicsEnvSet NAME_AS_ENV_VAR my name is asyn1\n"
+    assert env_text == 'epicsEnvSet NAME_AS_ENV_VAR "my name is asyn1"\n'
+
+
+@pytest.mark.parametrize(
+    "value, quoted",
+    [
+        # iocsh splits an unquoted value at spaces and commas
+        ("BL05I-NT-RACK-02, I05 CIA2", '"BL05I-NT-RACK-02, I05 CIA2"'),
+        ("", '""'),
+        ("$(TOP)/db", '"$(TOP)/db"'),
+        # no backslash escape inside iocsh double quotes: close, '"', reopen
+        ('say "hi"', '"say "\'"\'"hi"\'"\'""'),
+        # already quoted is left alone
+        ('""', '""'),
+        ('"a, b"', '"a, b"'),
+        ("'/tmp/my data'", "'/tmp/my data'"),
+        ("''", "''"),
+        # not one single-quoted argument: double-quoted as a whole
+        ("'a' 'b'", "\"'a' 'b'\""),
+        ("'a", '"\'a"'),
+    ],
+)
+def test_iocsh_quote(value, quoted):
+    assert iocsh_quote(value) == quoted
 
 
 def test_render_db_arg_order_independent():

@@ -2,7 +2,7 @@
 
 cd "/epics/ioc"
 
-epicsEnvSet Vec0 192
+epicsEnvSet Vec0 "192"
 
 dbLoadDatabase dbd/ioc.dbd
 ioc_registerRecordDeviceDriver pdbbase

@@ -10,6 +10,22 @@ from .ioc import Entity
 from .utils import UTILS
 
 
+def iocsh_quote(value: str) -> str:
+    """
+    Quote a value as one iocsh argument.
+
+    iocsh splits unquoted arguments at spaces, tabs, commas and parentheses,
+    and a backslash does not escape inside double quotes, so a double quote in
+    the value is closed, written in single quotes and reopened. A value already
+    wrapped in matching double or single quotes, with no such quote inside, is
+    passed through unchanged, as iocsh treats both as quoting.
+    """
+    for q in "\"'":
+        if len(value) >= 2 and value[0] == value[-1] == q and q not in value[1:-1]:
+            return value
+    return '"' + value.replace('"', '"\'"\'"') + '"'
+
+
 class Render:
     """
     A class for generating snippets of startup script / EPICS DB
@@ -97,12 +113,10 @@ class Render:
         env_var_txt = ""
         for variable in variables:
             # Substitute the name and value of the environment variable from args
-            env_template = f"epicsEnvSet {variable.name} {variable.value}"
-            env_var_txt += UTILS.render(
-                instance,
-                env_template,
-            )  # type: ignore
-        return env_var_txt + "\n"
+            name = UTILS.render(instance, variable.name)
+            value = iocsh_quote(str(UTILS.render(instance, variable.value)))
+            env_var_txt += f"epicsEnvSet {name} {value}\n"
+        return env_var_txt
 
     def render_elements(
         self,
