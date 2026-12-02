@@ -165,7 +165,8 @@ env_vars:
 ```
 
 renders `epicsEnvSet LOCATION "BL05I-NT-RACK-02, I05 CIA2"`. A value already
-wrapped in double quotes, with none inside, is written unchanged.
+wrapped in matching double or single quotes, with no such quote inside, is
+written unchanged.
 
 These commands set the **IOC's** environment when its startup script runs.
 To read the environment of the **ibek process while generating files**, use
